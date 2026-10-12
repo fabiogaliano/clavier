@@ -31,13 +31,17 @@ final class KeymapUtilitiesTests: XCTestCase {
         XCTAssertEqual(KeymapUtilities.asciiCharacter(forKeyCode: 41), ";")
     }
 
-    func test_keyCodeToString_namesFunctionKeysUsedByDefaults() {
-        XCTAssertEqual(KeymapUtilities.keyCodeToString(AppSettings.Defaults.hintShortcutKeyCode), "F17")
-        XCTAssertEqual(KeymapUtilities.keyCodeToString(AppSettings.Defaults.scrollShortcutKeyCode), "F18")
+    func test_formatShortcut_namesDefaultChords() {
         XCTAssertEqual(KeymapUtilities.formatShortcut(
             keyCode: AppSettings.Defaults.hintShortcutKeyCode,
             modifiers: AppSettings.Defaults.hintShortcutModifiers
-        ), "F17")
+        ), "⇧⌘Space")
+        XCTAssertEqual(KeymapUtilities.formatShortcut(
+            keyCode: AppSettings.Defaults.scrollShortcutKeyCode,
+            modifiers: AppSettings.Defaults.scrollShortcutModifiers
+        ), "⇧⌘J")
+        XCTAssertEqual(KeymapUtilities.keyCodeToString(64), "F17")
+        XCTAssertEqual(KeymapUtilities.keyCodeToString(79), "F18")
     }
 
     func test_asciiCharacter_tab_returnsTabCharacter() {
