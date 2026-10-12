@@ -39,9 +39,15 @@ Free, open source, and opinionated about how it works. Alternative to Homerow, S
 
 - **Customizable**: hotkeys, hint alphabet, colors, and sizes
 
+## Install
+
+Download **`clavier.dmg`** from the [latest release](https://github.com/fabiogaliano/clavier/releases/latest) and drag **clavier** into **Applications**.
+
+clavier is ad-hoc signed and not notarized, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and click **Open Anyway**, or run `xattr -cr /Applications/clavier.app`.
+
 ## Requirements
 
-- macOS 14.0+
+- macOS 15.0+
 - Xcode 15+ (for building from source)
 - Accessibility permissions (prompted on first launch)
 
@@ -72,8 +78,8 @@ open clavier.xcodeproj
 | Action | Shortcut |
 |--------|----------|
 | **Hint Mode** | |
-| Activate Hint Mode | F17 |
-| Continue current hint session | F17 again |
+| Activate Hint Mode | ⇧⌘Space |
+| Continue current hint session | ⇧⌘Space again |
 | Clear search text / exit hint mode | ESC |
 | Start every session continuous | Enable the Clicking preference |
 | Select numbered match | 1-9 (when text search shows 2-9 matches) |
@@ -82,7 +88,7 @@ open clavier.xcodeproj
 | Clear search text | Release Option |
 | Manual refresh | Type "rr" (configurable) |
 | **Scroll Mode** | |
-| Activate Scroll Mode | F18 |
+| Activate Scroll Mode | ⇧⌘J |
 | Select scroll area | 1-9 or arrow keys |
 | Scroll | hjkl |
 | Dash speed (faster) | Shift + hjkl or Shift + arrows |
