@@ -22,6 +22,11 @@ fi
 
 echo "==> Stopping running instance (if any)…"
 killall clavier 2>/dev/null || true
+# LaunchServices rejects open (-600) while the old instance is still exiting.
+for _ in $(seq 50); do
+  pgrep -xq clavier || break
+  sleep 0.1
+done
 
 echo "==> Installing to $APP_INSTALLED…"
 rm -rf "$APP_INSTALLED"
