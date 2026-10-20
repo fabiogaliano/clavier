@@ -104,7 +104,7 @@ enum HintLabelRenderer {
         let length = (display as NSString).length
         let prefixLength = min((typedPrefix as NSString).length, length)
         if prefixLength > 0 {
-            result.addAttribute(.foregroundColor, value: style.highlightTextColor,
+            result.addAttribute(.foregroundColor, value: style.textColor,
                                 range: NSRange(location: 0, length: prefixLength))
         }
         // Tracking after the last glyph would push the text off-centre.
@@ -123,7 +123,7 @@ enum HintLabelRenderer {
     }
 
     private static func labelFont(_ style: OverlayStyle) -> NSFont {
-        NSFont.monospacedSystemFont(ofSize: style.fontSize, weight: .semibold)
+        DesignSystem.Typeface.tag(style.fontSize)
     }
 
     @MainActor
@@ -195,11 +195,11 @@ enum HintLabelRenderer {
 
         let glass = GlassBackdrop.make(
             size: metrics.bubbleSize,
-            cornerRadius: style.labelCornerRadius,
-            tintColor: style.backgroundColor,
-            tintAlpha: style.backgroundOpacity,
-            borderAlpha: style.borderOpacity,
-            rim: .specular(top: style.borderOpacity, bottom: 0.12),
+            cornerRadius: DesignSystem.Radius.forHeight(bubbleHeight),
+            tintColor: style.accentColor,
+            tintAlpha: style.tintOpacity,
+            borderAlpha: style.edgeOpacity,
+            rim: .specular(top: style.edgeOpacity, bottom: 0.12),
             shadow: false
         )
         glass.frame.origin = bubbleOrigin
@@ -221,8 +221,8 @@ enum HintLabelRenderer {
             // same material" rather than a darker companion piece.
             let tail = makeTail(
                 side: tailSide,
-                fill: style.backgroundColor.withAlphaComponent(style.backgroundOpacity),
-                stroke: NSColor.white.withAlphaComponent(style.borderOpacity * 0.35)
+                fill: style.accentColor.withAlphaComponent(style.tintOpacity),
+                stroke: NSColor.white.withAlphaComponent(style.edgeOpacity * 0.35)
             )
             tail.frame = tailFrame(
                 side: tailSide,
@@ -245,7 +245,7 @@ enum HintLabelRenderer {
 
     /// Measures the tight visual width of the rendered glyphs, ignoring the
     /// font's side-bearing. Using `.useGlyphPathBounds` gives the actual ink
-    /// rect; monospaced semibold returns a value several points narrower than the
+    /// rect; monospaced medium returns a value several points narrower than the
     /// advance-width frame `sizeToFit()` reports.
     private static func glyphInkWidth(_ attributed: NSAttributedString) -> CGFloat {
         let line = CTLineCreateWithAttributedString(attributed)

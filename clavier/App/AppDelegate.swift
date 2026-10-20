@@ -77,10 +77,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
 
         if let button = statusItem?.button {
-            let image = NSImage(systemSymbolName: "keyboard.badge.ellipsis", accessibilityDescription: "clavier")
-                ?? NSImage(systemSymbolName: "keyboard", accessibilityDescription: "clavier")
-            image?.isTemplate = true
-            button.image = image
+            // The key-with-tags mark, a touch heavier than in Settings so it
+            // holds its own beside system status items.
+            button.image = DesignSystem.Glyph.mark.image(size: 18, stroke: 1.4)
             button.toolTip = "clavier — keyboard navigation"
         }
 
@@ -89,12 +88,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Brand header — disabled, not selectable. Using `headerTitle` on
         // NSMenu would render a section style; using a disabled item gives
-        // us more control over typography.
+        // us more control over typography. Mono, like the name everywhere
+        // else clavier draws it.
         let header = NSMenuItem()
         header.attributedTitle = NSAttributedString(
             string: "clavier",
             attributes: [
-                .font: NSFont.systemFont(ofSize: 11, weight: .semibold),
+                .font: DesignSystem.Typeface.keycap(),
                 .foregroundColor: NSColor.secondaryLabelColor
             ]
         )
@@ -103,14 +103,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
 
         hintMenuItem = buildModeItem(
-            title: "Hint Mode",
-            symbol: "cursorarrow.click.badge.clock",
+            title: "Hint mode",
+            glyph: .hints,
             action: #selector(activateHints),
             subtitle: formatHintShortcut()
         )
         scrollMenuItem = buildModeItem(
-            title: "Scroll Mode",
-            symbol: "arrow.up.and.down.text.horizontal",
+            title: "Scroll mode",
+            glyph: .scroll,
             action: #selector(activateScroll),
             subtitle: formatScrollShortcut()
         )
@@ -119,18 +119,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(scrollMenuItem!)
         menu.addItem(.separator())
 
-        let prefs = NSMenuItem(title: "Preferences…", action: #selector(openPreferences), keyEquivalent: ",")
-        prefs.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
+        let prefs = NSMenuItem(title: "Settings…", action: #selector(openPreferences), keyEquivalent: ",")
+        prefs.image = DesignSystem.Glyph.settings.image()
         menu.addItem(prefs)
 
         let about = NSMenuItem(title: "About clavier", action: #selector(openAbout), keyEquivalent: "")
-        about.image = NSImage(systemSymbolName: "info.circle", accessibilityDescription: nil)
+        about.image = DesignSystem.Glyph.about.image()
         menu.addItem(about)
 
         menu.addItem(.separator())
 
         let quit = NSMenuItem(title: "Quit clavier", action: #selector(quitApp), keyEquivalent: "q")
-        quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
+        quit.image = DesignSystem.Glyph.quit.image()
         menu.addItem(quit)
 
         statusItem?.menu = menu
@@ -159,12 +159,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in self.updateMenuTitles() }
     }
 
-    /// Builds a menu item with an SF Symbol leading glyph, a main title, and
+    /// Builds a menu item with a hairline leading glyph, a main title, and
     /// the shortcut rendered as a subtitle (macOS 14.4+). Using the subtitle
     /// API keeps the main title clean while still surfacing the hotkey.
-    private func buildModeItem(title: String, symbol: String, action: Selector, subtitle: String) -> NSMenuItem {
+    private func buildModeItem(title: String, glyph: DesignSystem.Glyph, action: Selector, subtitle: String) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
-        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        item.image = glyph.image()
         item.subtitle = subtitle
         return item
     }

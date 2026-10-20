@@ -20,15 +20,25 @@ struct ShortcutRecorderView: View {
         Button(action: {
             showingRecordSheet = true
         }) {
-            Text(displayText)
-                .font(.system(size: 13, weight: .medium, design: .rounded))
-                .frame(minWidth: 80)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .glassedEffect(in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            HStack(spacing: 3) {
+                ForEach(Array(ShortcutKeycaps.keys(for: displayText).enumerated()), id: \.offset) { _, key in
+                    Keycap(key: key)
+                }
+            }
+            .padding(3)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(.quaternary.opacity(0.5))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .strokeBorder(.tertiary, lineWidth: 0.5)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Shortcut \(displayText)")
+        .accessibilityHint("Records a new shortcut")
         .onAppear {
             updateDisplayText()
         }
@@ -76,7 +86,7 @@ struct ShortcutRecorderSheet: View {
     var body: some View {
         VStack(spacing: 24) {
             VStack(spacing: 4) {
-                Text("Record Shortcut")
+                Text("Record shortcut")
                     .font(.headline)
                 Text("Press your key combination")
                     .font(.caption)
@@ -84,11 +94,14 @@ struct ShortcutRecorderSheet: View {
             }
 
             Text(currentPreview.isEmpty ? "…" : currentPreview)
-                .font(.system(size: 42, weight: .semibold, design: .rounded))
+                .font(.system(size: 34, weight: .medium, design: .monospaced))
                 .foregroundStyle(currentPreview.isEmpty ? .secondary : .primary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 72)
-                .glassedEffect(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(.quaternary.opacity(0.5))
+                )
                 .animation(.easeInOut(duration: 0.12), value: currentPreview)
 
             HStack(spacing: 10) {

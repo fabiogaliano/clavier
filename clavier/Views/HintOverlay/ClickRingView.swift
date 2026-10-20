@@ -49,8 +49,7 @@ enum ClickRing {
 
 @MainActor
 final class ClickRingView: NSView {
-    static let lineWidth: CGFloat = 2
-    private static let cornerRadius: CGFloat = 6
+    static let lineWidth = DesignSystem.outlineWidth
 
     private let ring = CAShapeLayer()
     private let margin: CGFloat
@@ -99,7 +98,9 @@ final class ClickRingView: NSView {
 
     private func path(around rect: CGRect, outset: CGFloat) -> CGPath {
         let r = rect.insetBy(dx: -outset, dy: -outset)
-        let radius = min(Self.cornerRadius + outset, r.width / 2, r.height / 2)
+        // The ring grows outward from the element, so its curve grows with
+        // it the way a concentric outline would.
+        let radius = min(DesignSystem.Radius.forHeight(rect.height) + outset, r.width / 2, r.height / 2)
         return CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil)
     }
 }

@@ -8,18 +8,23 @@ import AppKit
 /// produces or mutates views.
 enum MatchHighlightRenderer {
 
-    /// Creates a soft-filled highlight over a matched text-search element
-    /// (`frame` in screen coordinates). Thinner border + low-alpha fill reads as "this is the match" without
-    /// overpowering the underlying UI element.
+    /// Outlines a matched text-search element (`frame` in screen
+    /// coordinates) in the accent, with a faint fill so the box reads as
+    /// "this is the match" without covering the element.
     @MainActor
-    static func createHighlightView(frame: CGRect) -> NSView {
-        let localFrame = ScreenGeometry.toWindowLocal(frame)
-        let highlightView = NSView(frame: localFrame)
+    static func createHighlightView(frame: CGRect, accent: NSColor) -> NSView {
+        createStandaloneHighlight(frame: ScreenGeometry.toWindowLocal(frame), accent: accent)
+    }
+
+    /// The same box at a local frame; Preferences draws its preview with this.
+    @MainActor
+    static func createStandaloneHighlight(frame: CGRect, accent: NSColor) -> NSView {
+        let highlightView = NSView(frame: frame)
         highlightView.wantsLayer = true
-        highlightView.layer?.borderWidth = 2
-        highlightView.layer?.borderColor = NSColor.systemGreen.withAlphaComponent(0.85).cgColor
-        highlightView.layer?.cornerRadius = 6
-        highlightView.layer?.backgroundColor = NSColor.systemGreen.withAlphaComponent(0.08).cgColor
+        highlightView.layer?.borderWidth = DesignSystem.outlineWidth
+        highlightView.layer?.borderColor = accent.cgColor
+        highlightView.layer?.cornerRadius = DesignSystem.Radius.forHeight(frame.height)
+        highlightView.layer?.backgroundColor = accent.withAlphaComponent(0.12).cgColor
         return highlightView
     }
 

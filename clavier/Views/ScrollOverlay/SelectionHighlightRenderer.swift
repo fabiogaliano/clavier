@@ -18,17 +18,21 @@ enum SelectionHighlightRenderer {
         highlightView?.isHidden = false
 
         for (identity, view) in hintViews {
-            view.alphaValue = identity == numbered.identity ? 1.0 : 0.35
+            let selected = identity == numbered.identity
+            AreaLabelRenderer.setSelected(selected, on: view)
+            view.alphaValue = selected ? 1.0 : 0.35
         }
     }
 
     /// Hide the highlight and restore all hint view opacity.
+    @MainActor
     static func clearSelection(
         highlightView: NSView?,
         hintViews: [AreaIdentity: NSView]
     ) {
         highlightView?.isHidden = true
         for (_, view) in hintViews {
+            AreaLabelRenderer.setSelected(false, on: view)
             view.alphaValue = 1.0
         }
     }
@@ -38,11 +42,9 @@ enum SelectionHighlightRenderer {
     @MainActor
     static func applyActiveStyle(_ view: NSView?, style: OverlayStyle) {
         guard let view = view else { return }
-        let tint = style.borderColor
         view.wantsLayer = true
-        view.layer?.borderColor = tint.withAlphaComponent(0.9).cgColor
-        view.layer?.backgroundColor = tint.withAlphaComponent(0.08).cgColor
-        view.layer?.borderWidth = 2
-        view.layer?.cornerRadius = 6
+        view.layer?.borderColor = style.accentColor.cgColor
+        view.layer?.borderWidth = DesignSystem.outlineWidth
+        view.layer?.cornerRadius = DesignSystem.Radius.cap
     }
 }

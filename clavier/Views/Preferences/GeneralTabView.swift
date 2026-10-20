@@ -18,74 +18,77 @@ struct GeneralTabView: View {
     var body: some View {
         Form {
             Section("Permissions") {
-                Label(
-                    accessibilityGranted ? "Accessibility access granted" : "Accessibility access not granted",
-                    systemImage: accessibilityGranted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
-                )
-                .foregroundStyle(accessibilityGranted ? .green : .orange)
-                if !accessibilityGranted {
-                    Button("Open Accessibility Settings…") {
-                        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-                        _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
+                if accessibilityGranted {
+                    LabeledContent {
+                        Button("Try hints on this window") {
+                            Task { @MainActor in
+                                // Let this click's mouse-up land before the
+                                // overlay and event tap take over.
+                                try? await Task.sleep(for: .milliseconds(150))
+                                HintModeController.shared?.toggleHintMode()
+                            }
+                        }
+                    } label: {
+                        Label {
+                            Text("Accessibility access granted")
+                        } icon: {
+                            Image(glyph: .check).foregroundStyle(.tint)
+                        }
                     }
-                }
-
-                Button("Try hints on this window") {
-                    Task { @MainActor in
-                        // Let this click's mouse-up land before the overlay
-                        // and event tap take over.
-                        try? await Task.sleep(for: .milliseconds(150))
-                        HintModeController.shared?.toggleHintMode()
+                } else {
+                    LabeledContent {
+                        Button("Open Accessibility Settings…") {
+                            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+                            _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
+                        }
+                    } label: {
+                        Text("Accessibility access not granted")
+                            .foregroundStyle(Color(nsColor: DesignSystem.Ink.alert))
+                        Text("clavier needs it to read and click other apps' controls.")
                     }
-                }
-                .disabled(!accessibilityGranted)
-                if !accessibilityGranted {
-                    Text("Needs Accessibility access to read this window's controls.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
             }
             .onReceive(permissionTimer) { _ in
                 accessibilityGranted = AXIsProcessTrusted()
             }
 
-            Section {
-                Toggle("Wake accessibility in Chromium-based apps", isOn: $chromiumWakeEnabled)
-                Text("Allows hints to work in Chromium browsers and Electron apps such as Helium, Slack, Discord, and Notion. Slightly increases their memory usage while enabled.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } header: {
-                Text("Chromium app support")
+            Section("Chromium apps") {
+                Toggle(isOn: $chromiumWakeEnabled) {
+                    Text("Wake accessibility in Chromium apps")
+                    Text("Lets hints work in Chromium browsers and Electron apps such as Slack and Notion. They use a little more memory while it's on.")
+                }
             }
 
-            Section {
-                Toggle("Show help when hints don't work in Spotify", isOn: $spotifyHelpEnabled)
-
-                if spotifyHelpEnabled {
-                    Button("Show Spotify help now…") {
+            Section("Spotify") {
+                Toggle("Show help when hints don't work", isOn: $spotifyHelpEnabled)
+                Toggle(isOn: $spotifyAutoRelaunch) {
+                    Text("Relaunch Spotify with accessibility on")
+                    Text("Adds about 2 seconds to each Spotify launch.")
+                }
+                HStack {
+                    Spacer()
+                    Button("Show Spotify help…") {
                         SpotifyAccessibilityHelper.shared.presentManually()
                     }
                 }
-
-                Toggle("Auto-relaunch Spotify on every launch", isOn: $spotifyAutoRelaunch)
-
-                Text("Silently relaunches Spotify with accessibility enabled. Adds ~2 seconds to startup; Spotify uses slightly more memory with accessibility on.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } header: {
-                Text("Spotify")
             }
 
-            Section("About") {
-                Text("clavier")
-                    .font(.headline)
-                Text("Navigate any macOS app without touching the mouse.")
-                    .foregroundStyle(.secondary)
-                Text(versionString)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            Section {
+                HStack(spacing: 12) {
+                    Image(glyph: .mark, size: 32)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("clavier")
+                            .font(.system(.headline, design: .monospaced))
+                        Text("Navigate any Mac app without the mouse.")
+                            .foregroundStyle(.secondary)
+                        Text(versionString)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
             }
         }
         .formStyle(.grouped)

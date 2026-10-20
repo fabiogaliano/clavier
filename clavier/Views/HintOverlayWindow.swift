@@ -118,6 +118,7 @@ class HintOverlayWindow: NSWindow {
     /// token assignment changed; label content only when what is drawn
     /// changed; chrome always (it is cheap).
     func render(_ scene: HintScene, style: OverlayStyle) {
+        barPanel.barView.accent = style.accentColor
         let relaidOut = !sameLayout(hintedElements, scene.hintedElements)
         if relaidOut {
             layOutHints(scene.hintedElements, style: style)
@@ -240,7 +241,7 @@ class HintOverlayWindow: NSWindow {
 
         case .highlights(let boxes):
             for box in boxes {
-                addHighlight(MatchHighlightRenderer.createHighlightView(frame: box.frame), for: box.identity)
+                addHighlight(MatchHighlightRenderer.createHighlightView(frame: box.frame, accent: style.accentColor), for: box.identity)
             }
             for (_, view) in hintViews { view.isHidden = true }
         }

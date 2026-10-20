@@ -147,7 +147,7 @@ final class HintOverlayRenderer {
     /// ring in the hint tint.  Independent of the overlay window, so it
     /// still plays when the click closes the session.
     func flashClick(around frame: CGRect) {
-        ClickRing.show(around: frame, color: style.backgroundColor)
+        ClickRing.show(around: frame, color: style.accentColor)
     }
 
     /// Continuous-mode time left; `nil` when auto-deactivation is off.

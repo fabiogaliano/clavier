@@ -1,8 +1,7 @@
 import AppKit
-import SwiftUI
 
 // Centralises the "liquid-glass-on-macOS-15" recipe (NSVisualEffectView blur +
-// tint overlay + gradient rim + soft outer shadow) and the SwiftUI equivalent.
+// tint overlay + gradient rim + soft outer shadow).
 // macOS 26 ships `NSGlassEffectView` / SwiftUI `.glassEffect(...)`; when the
 // project adopts Xcode 26 the real APIs slot in behind a single #available
 // branch here and every renderer callsite stays unchanged.
@@ -130,59 +129,5 @@ enum GlassBackdrop {
         clip.addSublayer(band(shiftY: -1, color: NSColor.white.withAlphaComponent(top)))
         clip.addSublayer(band(shiftY: 1, color: NSColor.black.withAlphaComponent(bottom)))
         container.layer?.addSublayer(clip)
-    }
-}
-
-// MARK: - SwiftUI glass fallback
-
-extension View {
-    /// Frosted-glass background usable inside SwiftUI views (Preferences,
-    /// previews, chips). Layered to match the AppKit `GlassBackdrop` so the
-    /// preview and the live overlay stay visually consistent.
-    ///
-    /// Requires an `InsettableShape` (RoundedRectangle, Capsule, Circle) so
-    /// we can use `strokeBorder` for the rim without overshooting the fill.
-    @ViewBuilder
-    func glassedEffect<S: InsettableShape>(in shape: S) -> some View {
-        if #available(macOS 26.0, *) {
-            // Real liquid-glass (Metal shader) on macOS 26+. The fallback
-            // below is still a reasonable approximation; this branch trades
-            // it for the authentic system look once users upgrade.
-            self.glassEffect(.regular, in: shape)
-        } else {
-            self.background {
-                shape
-                    .fill(.ultraThinMaterial)
-                    .overlay(
-                        shape
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        .primary.opacity(0.08),
-                                        .primary.opacity(0.04),
-                                        .clear
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                    )
-                    .overlay(
-                        shape
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [
-                                        .white.opacity(0.35),
-                                        .white.opacity(0.08)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                ),
-                                lineWidth: 0.8
-                            )
-                    )
-                    .shadow(color: .black.opacity(0.18), radius: 6, x: 0, y: -2)
-            }
-        }
     }
 }

@@ -83,7 +83,8 @@ open clavier.xcodeproj
 **Views:**
 - `HintOverlayWindow` - Borderless `.screenSaver`-level `NSWindow` rendering hint labels and highlights.
 - `ScrollOverlayWindow` - Overlay window for numbered scroll-area indicators and selection highlight.
-- `PreferencesView` - SwiftUI Settings form with four tabs (Hints, Scrolling, Appearance, General).
+- `PreferencesView` - SwiftUI Settings form with four tabs (Hints, Scrolling, Appearance, General); shared rows (keycaps, value sliders) live in `Preferences/SettingsComponents.swift`.
+- `DesignSystem` - Type, ink, radius and the hairline glyph family every surface draws from: SF Mono for overlay chrome, SF Pro for Settings/menu, one accent plus one alert colour, one radius rule (`Radius.forHeight`), glyphs drawn in code as template images.
 - `ShortcutRecorderView` - SwiftUI component for recording custom keyboard shortcuts with live preview.
 - `SpotifyHelpSheetWindow` - Floating SwiftUI window with a one-click relaunch button for Spotify and an "enable auto-relaunch in Preferences" pointer.
 
@@ -145,8 +146,9 @@ Stored in `UserDefaults` — keys live in `AppSettings.Keys`, defaults in `AppSe
 **Hint Mode (appearance):**
 - `hintSize` (Double): Font size (10–20pt, default: 12).
 - `hintUppercase` (Bool): Draw tokens in capitals (default: false).
-- `hintBackgroundHex`, `hintBorderHex`, `hintTextHex`, `highlightTextHex` (String): Hex colors for the four overlay surfaces.
-- `hintBackgroundOpacity`, `hintBorderOpacity` (Double): 0–1 opacity for the glass tint and the specular top edge (defaults: 0.72 / 0.4).
+- `hintBackgroundHex` (String): The overlay accent (tags, match boxes, selected scroll area, caret, countdown); ignored when `useSystemAccentColor` is on. Tag text colour is derived from the accent's lightness.
+- `hintBackgroundOpacity`, `hintBorderOpacity` (Double): 0–1 strength of the accent tint and the specular top edge, shared by hint tags and scroll numbers (defaults: 0.72 / 0.4).
+- `scrollHintSize` (Double): Scroll-number font size (default: 14).
 - `hintHorizontalOffset` (Double): Pixel offset for hint placement, −200…+200 (default: −25).
 
 **Scroll Mode:**
@@ -170,7 +172,7 @@ Stored in `UserDefaults` — keys live in `AppSettings.Keys`, defaults in `AppSe
 - Carbon Event Manager registers the global hotkeys (supports custom shortcuts).
 - The event tap requires Accessibility permissions to intercept keyboard events.
 - Overlay windows use `.screenSaver` level to appear above all content.
-- Hints use a monospaced system font for consistent sizing.
+- Overlay chrome (bar, tags, scroll numbers) uses SF Mono; tags at medium weight.
 - Backspace deletes the last typed character; ESC has two-stage behaviour in hint mode (clear search, then exit) and single-stage in scroll mode. Any Cmd+key passes through and ends the session in both modes.
 - Scroll mode uses `CGEvent` scroll-wheel events at configurable speed multipliers.
 - `ShortcutRecorderView` uses `NSEvent` monitors to capture key combinations in real time.

@@ -15,29 +15,29 @@ final class MatchCountPresenterTests: XCTestCase {
         XCTAssertEqual(MatchCountPresenter.style(forCount: -1).labelText, "")
     }
 
-    func test_zeroMatches_isRed() {
+    func test_zeroMatches_saysSoInTheAlertColour() {
         let style = MatchCountPresenter.style(forCount: 0)
-        XCTAssertEqual(style.labelText, "0")
+        XCTAssertEqual(style.labelText, "No matches")
         XCTAssertEqual(style.labelColor, .systemRed)
     }
 
-    func test_singleMatch_isBlue() {
+    func test_singleMatch_isNeutral() {
         let style = MatchCountPresenter.style(forCount: 1)
         XCTAssertEqual(style.labelText, "1")
-        XCTAssertEqual(style.labelColor, .systemBlue)
+        XCTAssertEqual(style.labelColor, .secondaryLabelColor)
     }
 
-    func test_multiMatch_isBlueWithCount() {
+    func test_multiMatch_isNeutralWithCount() {
         let style = MatchCountPresenter.style(forCount: 7)
         XCTAssertEqual(style.labelText, "7")
-        XCTAssertEqual(style.labelColor, .systemBlue)
+        XCTAssertEqual(style.labelColor, .secondaryLabelColor)
     }
 
     func test_largeMatchCount_stringsThroughAsIs() {
         XCTAssertEqual(MatchCountPresenter.style(forCount: 123).labelText, "123")
     }
 
-    func test_zeroMatchesWhileHydrating_showsPendingInsteadOfRed() {
+    func test_zeroMatchesWhileHydrating_showsPendingInsteadOfAlert() {
         let style = MatchCountPresenter.style(forCount: 0, isHydrating: true)
         XCTAssertEqual(style.labelText, "…")
         XCTAssertNotEqual(style.labelColor, .systemRed)

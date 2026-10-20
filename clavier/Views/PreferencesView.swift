@@ -5,22 +5,22 @@ struct PreferencesView: View {
         TabView {
             HintsTabView()
                 .tabItem {
-                    Label("Hints", systemImage: "cursorarrow.click")
+                    Label { Text("Hints") } icon: { Image(glyph: .hints, size: 20) }
                 }
 
             ScrollingTabView()
                 .tabItem {
-                    Label("Scrolling", systemImage: "arrow.up.and.down.text.horizontal")
+                    Label { Text("Scrolling") } icon: { Image(glyph: .scroll, size: 20) }
                 }
 
             AppearanceTabView()
                 .tabItem {
-                    Label("Appearance", systemImage: "paintpalette")
+                    Label { Text("Appearance") } icon: { Image(glyph: .appearance, size: 20) }
                 }
 
             GeneralTabView()
                 .tabItem {
-                    Label("General", systemImage: "gearshape")
+                    Label { Text("General") } icon: { Image(glyph: .general, size: 20) }
                 }
         }
         .frame(width: 540, height: 620)

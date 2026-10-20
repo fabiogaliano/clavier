@@ -34,31 +34,25 @@ final class OverlayStyleTests: XCTestCase {
 
     func test_hint_zeroOpacity_staysZero() {
         let style = hint([K.hintBackgroundOpacity: 0.0, K.hintBorderOpacity: 0.0])
-        XCTAssertEqual(style.backgroundOpacity, 0)
-        XCTAssertEqual(style.borderOpacity, 0)
-    }
-
-    func test_scroll_zeroOpacity_staysZero() {
-        let style = scroll([K.scrollBackgroundOpacity: 0.0, K.scrollBorderOpacity: 0.0])
-        XCTAssertEqual(style.backgroundOpacity, 0)
-        XCTAssertEqual(style.borderOpacity, 0)
+        XCTAssertEqual(style.tintOpacity, 0)
+        XCTAssertEqual(style.edgeOpacity, 0)
     }
 
     func test_hint_unsetOpacity_usesDefaults() {
         let style = hint([:])
-        XCTAssertEqual(style.backgroundOpacity, CGFloat(D.hintBackgroundOpacity))
-        XCTAssertEqual(style.borderOpacity, CGFloat(D.hintBorderOpacity))
+        XCTAssertEqual(style.tintOpacity, CGFloat(D.hintBackgroundOpacity))
+        XCTAssertEqual(style.edgeOpacity, CGFloat(D.hintBorderOpacity))
     }
 
     func test_opacity_isClampedToUnitRange() {
         let style = hint([K.hintBackgroundOpacity: 1.7, K.hintBorderOpacity: -0.2])
-        XCTAssertEqual(style.backgroundOpacity, 1)
-        XCTAssertEqual(style.borderOpacity, 0)
+        XCTAssertEqual(style.tintOpacity, 1)
+        XCTAssertEqual(style.edgeOpacity, 0)
     }
 
     func test_opacity_storedAsNSNumber_isRead() {
         let style = hint([K.hintBackgroundOpacity: NSNumber(value: 0.45)])
-        XCTAssertEqual(style.backgroundOpacity, 0.45, accuracy: 0.0001)
+        XCTAssertEqual(style.tintOpacity, 0.45, accuracy: 0.0001)
     }
 
     // MARK: - Sizes and padding
@@ -79,56 +73,56 @@ final class OverlayStyleTests: XCTestCase {
         XCTAssertEqual(hint([K.hintHorizontalOffset: -25.0]).horizontalOffset, -25)
     }
 
-    // MARK: - Colours
+    // MARK: - Accent
 
-    func test_validHex_isParsed() {
-        let style = hint([K.hintTextHex: "#FF0000", K.highlightTextHex: "00FF00"])
-        XCTAssertEqual(style.textColor, NSColor(hex: "#FF0000"))
-        XCTAssertEqual(style.highlightTextColor, NSColor(hex: "#00FF00"))
+    func test_customAccent_isParsed() {
+        XCTAssertEqual(hint([K.hintBackgroundHex: "#FF0000"]).accentColor, NSColor(hex: "#FF0000"))
     }
 
-    func test_invalidHex_fallsBackToDefaultColour() {
-        let style = hint([K.hintTextHex: "not a colour", K.hintBackgroundHex: "#12"])
-        XCTAssertEqual(style.textColor, NSColor(hex: D.hintTextHex))
-        XCTAssertEqual(style.backgroundColor, NSColor(hex: D.hintBackgroundHex))
+    func test_invalidHex_fallsBackToDefaultAccent() {
+        XCTAssertEqual(hint([K.hintBackgroundHex: "#12"]).accentColor, NSColor(hex: D.hintBackgroundHex))
     }
 
-    func test_systemAccent_overridesTintAndBorder_butNotText() {
+    func test_systemAccent_overridesCustomAccent_forHintsAndScroll() {
+        let stored: [String: Any] = [K.useSystemAccentColor: true, K.hintBackgroundHex: "#FF0000"]
+        XCTAssertEqual(hint(stored).accentColor, .systemPink)
+        XCTAssertEqual(scroll(stored).accentColor, .systemPink)
+    }
+
+    func test_scroll_sharesHintAccentTintAndEdge() {
         let stored: [String: Any] = [
-            K.useSystemAccentColor: true,
-            K.hintBackgroundHex: "#FF0000",
-            K.hintTextHex: "#00FF00",
+            K.hintBackgroundHex: "#00FF00",
+            K.hintBackgroundOpacity: 0.3,
+            K.hintBorderOpacity: 0.9,
         ]
-        let style = hint(stored)
-        XCTAssertEqual(style.backgroundColor, .systemPink)
-        XCTAssertEqual(style.borderColor, .systemPink)
-        XCTAssertEqual(style.textColor, NSColor(hex: "#00FF00"))
-
-        let scrollStyle = scroll([K.useSystemAccentColor: true])
-        XCTAssertEqual(scrollStyle.backgroundColor, .systemPink)
-        XCTAssertEqual(scrollStyle.borderColor, .systemPink)
+        let style = scroll(stored)
+        XCTAssertEqual(style.accentColor, NSColor(hex: "#00FF00"))
+        XCTAssertEqual(style.tintOpacity, 0.3, accuracy: 0.0001)
+        XCTAssertEqual(style.edgeOpacity, 0.9, accuracy: 0.0001)
     }
 
-    func test_defaultTypedPrefix_isWhite() {
-        XCTAssertEqual(hint([:]).highlightTextColor, NSColor(hex: "#FFFFFF"))
+    // MARK: - Text colour
+
+    func test_text_isWhiteOnTheDefaultAccent() {
+        XCTAssertEqual(hint([:]).textColor, .white)
+    }
+
+    func test_text_turnsDarkOnAPaleAccent() {
+        let text = hint([K.hintBackgroundHex: "#FFE066"]).textColor.usingColorSpace(.sRGB)!
+        XCTAssertLessThan(text.redComponent, 0.1)
     }
 
     func test_remainder_isTextColourAt55PercentAlpha() {
-        let style = hint([K.hintTextHex: "#FF0000"])
-        let remainder = style.remainderTextColor.usingColorSpace(.sRGB)!
+        let remainder = hint([:]).remainderTextColor.usingColorSpace(.sRGB)!
         XCTAssertEqual(remainder.redComponent, 1, accuracy: 0.001)
         XCTAssertEqual(remainder.alphaComponent, 0.55, accuracy: 0.001)
     }
 
-    func test_legacyYellowHighlight_stillParses() {
-        XCTAssertEqual(hint([K.highlightTextHex: "#FFFF00"]).highlightTextColor, NSColor(hex: "#FFFF00"))
-    }
+    // MARK: - Shape
 
-    // MARK: - Label geometry
-
-    func test_cornerRadius_isSevenAtDefaultSize_andScalesWithFont() {
-        XCTAssertEqual(hint([:]).labelCornerRadius, 7, accuracy: 0.001)
-        XCTAssertEqual(hint([K.hintSize: 18.0]).labelCornerRadius, 10.5, accuracy: 0.001)
+    func test_radius_isAShareOfHeight_cappedForTallBoxes() {
+        XCTAssertEqual(DesignSystem.Radius.forHeight(20), 6, accuracy: 0.001)
+        XCTAssertEqual(DesignSystem.Radius.forHeight(200), DesignSystem.Radius.cap)
     }
 
     // MARK: - Scroll specifics
@@ -136,8 +130,8 @@ final class OverlayStyleTests: XCTestCase {
     func test_scroll_usesFixedLabelGeometry() {
         let style = scroll([K.showHintTail: true, K.hintPaddingX: 1.0, K.hintHorizontalOffset: 40.0])
         XCTAssertFalse(style.showTail)
-        XCTAssertEqual(style.paddingX, 10)
-        XCTAssertEqual(style.paddingY, 6)
+        XCTAssertEqual(style.paddingX, 6)
+        XCTAssertEqual(style.paddingY, 3)
         XCTAssertEqual(style.horizontalOffset, 0)
     }
 

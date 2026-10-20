@@ -13,108 +13,49 @@ struct ScrollingTabView: View {
 
     var body: some View {
         Form {
+            Section("Activation") {
+                LabeledContent("Scroll shortcut") {
+                    ShortcutRecorderView(keyCode: $scrollShortcutKeyCode, modifiers: $scrollShortcutModifiers)
+                }
+                KeyLegend(entries: [
+                    (["esc"], "exit"),
+                    (["⇧"], "hold to dash"),
+                ])
+            }
+
             Section("Controls") {
-                HStack {
-                    Text("Shortcut")
-                    Spacer()
-                    ShortcutRecorderView(
-                        keyCode: $scrollShortcutKeyCode,
-                        modifiers: $scrollShortcutModifiers
-                    )
+                Picker(selection: $scrollArrowMode) {
+                    Text("Select").tag(ScrollArrowMode.select)
+                    Text("Scroll").tag(ScrollArrowMode.scroll)
+                } label: {
+                    Text("Arrow keys")
+                    Text("Select moves between areas; Scroll scrolls the selected one.")
                 }
-                Text("ESC: exit")
-                    .foregroundStyle(.secondary)
+                .pickerStyle(.segmented)
 
-                HStack {
-                    HStack(spacing: 4) {
-                        Text("Arrow keys")
-                        HelpButton(helpText: "Controls what arrow keys do in scroll mode. 'Select' switches between scroll areas, 'Scroll' scrolls the active area directly.")
-                    }
-                    Spacer()
-                    Picker("", selection: $scrollArrowMode) {
-                        Text("Select").tag(ScrollArrowMode.select)
-                        Text("Scroll").tag(ScrollArrowMode.scroll)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 150)
-                }
+                Toggle("Show area numbers", isOn: $showScrollAreaNumbers)
 
-                HStack {
-                    HStack(spacing: 4) {
-                        Text("Show scroll area numbers")
-                        HelpButton(helpText: "Display numbered hints over scrollable areas for quick selection.")
-                    }
-                    Spacer()
-                    Toggle("", isOn: $showScrollAreaNumbers)
-                }
-
-                HStack {
-                    HStack(spacing: 4) {
-                        Text("Scroll keys")
-                        HelpButton(helpText: "Four keys for left/down/up/right scrolling. Default is hjkl (vim-style).")
-                    }
-                    Spacer()
-                    TextField("", text: $scrollKeys)
-                        .frame(width: 80)
-                        .textFieldStyle(.roundedBorder)
-                        .multilineTextAlignment(.center)
+                LabeledContent {
+                    KeysField(title: "Scroll keys", prompt: AppSettings.Defaults.scrollKeys, text: $scrollKeys, width: 80)
                         .onChange(of: scrollKeys) { _, newValue in
                             let cleaned = AppSettings.sanitizeScrollKeys(newValue)
                             if cleaned != newValue { scrollKeys = cleaned }
                         }
+                } label: {
+                    Text("Scroll keys")
+                    Text("Left, down, up, right.")
                 }
             }
 
             Section("Speed") {
-                VStack(alignment: .leading) {
-                    Text("Scroll speed")
-                    Slider(value: $scrollSpeed, in: 1...10, step: 1) {
-                        EmptyView()
-                    } minimumValueLabel: {
-                        Image(systemName: "tortoise").foregroundStyle(.secondary)
-                    } maximumValueLabel: {
-                        Image(systemName: "hare").foregroundStyle(.secondary)
-                    }
-                }
-
-                VStack(alignment: .leading) {
-                    HStack(spacing: 4) {
-                        Text("Dash speed")
-                        HelpButton(helpText: "Speed when holding Shift while scrolling for faster movement.")
-                    }
-                    Slider(value: $dashSpeed, in: 1...10, step: 1) {
-                        EmptyView()
-                    } minimumValueLabel: {
-                        Image(systemName: "tortoise").foregroundStyle(.secondary)
-                    } maximumValueLabel: {
-                        Image(systemName: "hare").foregroundStyle(.secondary)
-                    }
-                }
+                SpeedSlider(title: "Scroll speed", value: $scrollSpeed)
+                SpeedSlider(title: "Dash speed", caption: "While holding ⇧.", value: $dashSpeed)
             }
 
-            Section("Deactivation") {
-                HStack {
-                    HStack(spacing: 4) {
-                        Text("Automatic deactivation")
-                        HelpButton(helpText: "Automatically exit scroll mode after a period of inactivity.")
-                    }
-                    Spacer()
-                    Toggle("", isOn: $autoScrollDeactivation)
-                }
-
-                if autoScrollDeactivation {
-                    HStack {
-                        HStack(spacing: 4) {
-                            Text("Deactivation delay")
-                            HelpButton(helpText: "How long to wait before automatically exiting scroll mode.")
-                        }
-                        Spacer()
-                        Text("\(String(format: "%.1f", scrollDeactivationDelay))s")
-                            .monospacedDigit()
-                            .frame(width: 50)
-                    }
-                    Slider(value: $scrollDeactivationDelay, in: 1...30, step: 0.5)
-                }
+            Section("Exit") {
+                Toggle("Exit after inactivity", isOn: $autoScrollDeactivation)
+                ValueSlider(title: "Exit after", value: $scrollDeactivationDelay, range: 1...30, step: 0.5, unit: .seconds)
+                    .disabled(!autoScrollDeactivation)
             }
         }
         .formStyle(.grouped)

@@ -16,117 +16,93 @@ struct HintsTabView: View {
 
     var body: some View {
         Form {
-            Section("Shortcut") {
-                HStack {
-                    Text("Activation shortcut")
-                    Spacer()
-                    ShortcutRecorderView(
-                        keyCode: $hintShortcutKeyCode,
-                        modifiers: $hintShortcutModifiers
-                    )
+            Section("Activation") {
+                LabeledContent {
+                    ShortcutRecorderView(keyCode: $hintShortcutKeyCode, modifiers: $hintShortcutModifiers)
+                } label: {
+                    Text("Hint shortcut")
+                    Text("Press it again during a session to stay in continuous mode.")
                 }
-                Text("ESC: clear search then exit · Option: clear search")
-                    .foregroundStyle(.secondary)
-                Toggle("Also hint the menu bar, status items and Dock", isOn: $hintSystemChrome)
+                Toggle("Hint the menu bar, status items and Dock", isOn: $hintSystemChrome)
+                KeyLegend(entries: [
+                    (["esc"], "clear search, then exit"),
+                    (["⌥"], "clear search"),
+                ])
             }
 
-            Section("Hint Characters") {
-                HStack {
-                    Text("Alphabet")
-                    Spacer()
-                    TextField("", text: $hintCharacters)
-                        .frame(width: 120)
-                        .textFieldStyle(.roundedBorder)
-                        .multilineTextAlignment(.center)
+            Section("Hint letters") {
+                LabeledContent {
+                    KeysField(title: "Alphabet", prompt: AppSettings.Defaults.hintCharacters, text: $hintCharacters, width: 120)
                         .onChange(of: hintCharacters) { _, newValue in
                             let cleaned = AppSettings.sanitizeHintCharacters(newValue)
                             if cleaned != newValue { hintCharacters = cleaned }
                         }
+                } label: {
+                    Text("Alphabet")
+                    Text("\(hintCharacters.count) letters make \(hintCharacters.count * hintCharacters.count) two-letter hints.")
                 }
-                caption("Keys used to build hints. \(hintCharacters.count) chars = \(hintCharacters.count * hintCharacters.count) two-letter combos.")
             }
 
             Section("Continuous mode") {
-                Text("Press \(Text(hintShortcutDisplay).font(.system(.body, design: .monospaced)).bold()) twice — the second press keeps hints open after each click")
-
                 Toggle("Start every session continuous", isOn: $continuousClickMode)
-
                 Toggle("Exit after inactivity", isOn: $autoHintDeactivation)
-                HStack {
-                    Slider(value: $hintDeactivationDelay, in: 5...30, step: 0.5)
-                    Text("\(String(format: "%.1f", hintDeactivationDelay))s")
-                        .monospacedDigit()
-                        .frame(width: 50, alignment: .trailing)
-                }
-                .disabled(!autoHintDeactivation)
+                ValueSlider(title: "Exit after", value: $hintDeactivationDelay, range: 5...30, step: 0.5, unit: .seconds)
+                    .disabled(!autoHintDeactivation)
             }
 
             Section("Search") {
-                Toggle("Enable text search", isOn: $textSearchEnabled)
-                caption("Type an element's text to click it without its hint code.")
+                Toggle(isOn: $textSearchEnabled) {
+                    Text("Search by text")
+                    Text("Type an element's text to click it without its hint.")
+                }
 
                 if textSearchEnabled {
-                    HStack {
+                    LabeledContent {
+                        Stepper(value: $minSearchCharacters, in: AppSettings.Defaults.minSearchCharactersRange) {
+                            Text("\(minSearchCharacters)").monospacedDigit()
+                        }
+                        .accessibilityLabel("Minimum characters")
+                    } label: {
                         Text("Minimum characters")
-                        Spacer()
-                        Stepper("\(minSearchCharacters)", value: $minSearchCharacters, in: 1...5)
-                            .frame(width: 80)
+                        Text("Clicks automatically when one match remains.")
                     }
-                    caption("Search starts after this many characters and clicks when one match remains.")
                 }
 
-                Picker("Show search bar", selection: $searchBarAlwaysVisible) {
+                Picker(selection: $searchBarAlwaysVisible) {
                     Text("Always").tag(true)
                     Text("Only when searching").tag(false)
+                } label: {
+                    Text("Show search bar")
+                    Text("Status messages and the continuous countdown show either way.")
                 }
-                caption("The bar also carries status messages and the continuous-mode countdown either way.")
             }
 
             Section {
                 DisclosureGroup("Advanced") {
-                    HStack {
-                        Text("Manual refresh trigger")
-                        Spacer()
-                        TextField("rr", text: $manualRefreshTrigger)
-                            .frame(width: 60)
-                            .textFieldStyle(.roundedBorder)
-                            .multilineTextAlignment(.center)
-                            .font(.system(.body, design: .monospaced))
+                    LabeledContent {
+                        KeysField(title: "Refresh trigger", prompt: AppSettings.Defaults.manualRefreshTrigger, text: $manualRefreshTrigger, width: 60)
                             .onChange(of: manualRefreshTrigger) { _, newValue in
                                 let cleaned = AppSettings.sanitizeManualRefreshTrigger(newValue)
                                 if cleaned != newValue { manualRefreshTrigger = cleaned }
                             }
+                    } label: {
+                        Text("Refresh trigger")
+                        Text("Type this to re-scan the window when hints are stale.")
                     }
-                    caption("Type this to re-scan the window when hints are stale.")
 
-                    HStack {
-                        Text("Hide labels prefix")
-                        Spacer()
-                        TextField(">", text: $hideHintsPrefix)
-                            .frame(width: 60)
-                            .textFieldStyle(.roundedBorder)
-                            .multilineTextAlignment(.center)
-                            .font(.system(.body, design: .monospaced))
+                    LabeledContent {
+                        KeysField(title: "Hide tags prefix", prompt: AppSettings.Defaults.hideHintsPrefix, text: $hideHintsPrefix, width: 60)
                             .onChange(of: hideHintsPrefix) { _, newValue in
                                 let cleaned = AppSettings.sanitizeHideHintsPrefix(newValue)
                                 if cleaned != newValue { hideHintsPrefix = cleaned }
                             }
+                    } label: {
+                        Text("Hide tags prefix")
+                        Text("Type this first to hide tags and search only. Leave blank to turn it off.")
                     }
-                    caption("Type this first to hide labels and search only. Leave blank to disable.")
                 }
             }
         }
         .formStyle(.grouped)
-    }
-
-    private var hintShortcutDisplay: String {
-        KeymapUtilities.formatShortcut(keyCode: hintShortcutKeyCode, modifiers: hintShortcutModifiers)
-    }
-
-    private func caption(_ text: String) -> some View {
-        Text(text)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }

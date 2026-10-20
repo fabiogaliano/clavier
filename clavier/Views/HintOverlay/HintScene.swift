@@ -58,7 +58,10 @@ struct HintScene {
 
     /// What the bar draws, decided here so the view only lays it out.
     struct Bar: Equatable {
-        enum Icon: Equatable { case keyboard, search, progress, nothingToClick }
+        /// The magnifier leads the bar in every searchable state, so the
+        /// bar keeps one identity while the user types; only waiting and
+        /// "nothing to click" swap it.
+        enum Icon: Equatable { case search, progress, nothingToClick }
 
         enum Body: Equatable {
             case query(String)
@@ -73,6 +76,8 @@ struct HintScene {
             case continuous(Countdown?)
             /// Opens the help for an app that cannot be hinted as-is.
             case help(String)
+            /// A key the user can press now, drawn as a keycap.
+            case keycap(String)
         }
 
         let icon: Icon
@@ -138,7 +143,7 @@ struct HintScene {
     var bar: Bar {
         switch chrome.status {
         case .waiting(let appName):
-            return Bar(icon: .progress, body: .message("Waiting for \(appName)", detail: "Esc to cancel"), segments: [])
+            return Bar(icon: .progress, body: .message("Waiting for \(appName)", detail: nil), segments: [.keycap("esc")])
         case .nothingToClick(let appName, let offersHelp):
             return Bar(
                 icon: .nothingToClick,
@@ -149,7 +154,6 @@ struct HintScene {
             break
         }
 
-        let searching = chrome.labelsHidden || !chrome.searchText.isEmpty
         var segments: [Bar.Segment] = []
         let count = MatchCountPresenter.style(forCount: chrome.matchCount, isHydrating: chrome.isHydrating)
         if !count.labelText.isEmpty {
@@ -159,8 +163,8 @@ struct HintScene {
             segments.append(.continuous(chrome.countdown))
         }
         return Bar(
-            icon: searching ? .search : .keyboard,
-            body: chrome.searchText.isEmpty ? .placeholder("type to search") : .query(chrome.searchText),
+            icon: .search,
+            body: chrome.searchText.isEmpty ? .placeholder("Type to search") : .query(chrome.searchText),
             segments: segments
         )
     }

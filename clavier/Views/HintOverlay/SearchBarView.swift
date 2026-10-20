@@ -1,70 +1,87 @@
 import AppKit
 
-/// The glass capsule that carries hint mode's chrome: a leading icon, the
-/// typed query or a status message, and trailing segments (match count,
-/// continuous countdown, help).
+/// The glass capsule that carries hint mode's chrome: a leading glyph, the
+/// typed query or a status message, and trailing info (match count,
+/// continuous countdown, a keycap, help).
 ///
-/// Lays out a `HintScene.Bar` and nothing more; what to show is decided by
-/// the scene.
+/// One glass layer and nothing glassy inside it: every word is plain SF
+/// Mono in label ink, and only the caret, countdown and "Why?" take the
+/// accent. Lays out a `HintScene.Bar` and nothing more; what to show is
+/// decided by the scene.
 @MainActor
 final class SearchBarView: NSView {
-    static let height: CGFloat = 40
-    private static let leadingInset: CGFloat = 14
-    /// Segments are capsules inside a capsule; a tighter end inset keeps
-    /// their curve concentric with the bar's.
-    private static let segmentTrailingInset: CGFloat = 6
-    private static let textTrailingInset: CGFloat = 16
+    static let height: CGFloat = 36
+    /// Proportional to the height so the glyph sits where the capsule's
+    /// curve flattens out.
+    private static let inset: CGFloat = (height * 0.36).rounded()
+    private static let glyphSize: CGFloat = 14
     private static let gap: CGFloat = 10
+    /// Minimum space between the body and the trailing info.
+    private static let trailingLead: CGFloat = 14
+    private static let trailingGap: CGFloat = 8
     /// Keeps the bar from twitching narrower and wider on every keystroke of
     /// a short query.
-    private static let minimumWidth: CGFloat = 180
-    private static let iconSize: CGFloat = 18
+    private static let minimumWidth: CGFloat = 200
 
     var onHelp: (() -> Void)?
 
+    /// The user's hint colour; the bar's only colour besides the alert.
+    var accent: NSColor = .controlAccentColor {
+        didSet {
+            guard accent != oldValue else { return }
+            caret.layer?.backgroundColor = accent.cgColor
+            ring.tint = accent
+            helpText.textColor = accent
+        }
+    }
+
     private var glass: NSView?
-    private let iconView = NSImageView()
-    private let spinner = NSProgressIndicator()
+    private let glyphView = NSImageView()
+    private let spinner = HairlineSpinner(size: glyphSize)
     private let primaryText = NSTextField(labelWithString: "")
     private let detailText = NSTextField(labelWithString: "")
     private let caret = NSView()
-    private let countSegment = SegmentView()
-    private let continuousSegment = SegmentView()
+    private let countText = NSTextField(labelWithString: "")
     private let ring = CountdownRingView()
-    private let helpSegment = SegmentView()
+    private let countdownText = NSTextField(labelWithString: "")
+    private let keycap = KeycapView()
+    private let helpText = ClickableText(labelWithString: "")
 
     init() {
         super.init(frame: CGRect(x: 0, y: 0, width: Self.minimumWidth, height: Self.height))
         wantsLayer = true
         layer?.masksToBounds = false
         layer?.shadowColor = NSColor.black.cgColor
-        layer?.shadowOpacity = 0.18
+        layer?.shadowOpacity = 0.16
         layer?.shadowRadius = 12
         layer?.shadowOffset = CGSize(width: 0, height: -8)
 
-        iconView.imageScaling = .scaleProportionallyDown
-        iconView.contentTintColor = NSColor.labelColor.withAlphaComponent(0.8)
+        glyphView.imageScaling = .scaleNone
+        glyphView.contentTintColor = DesignSystem.Ink.secondary
 
-        spinner.style = .spinning
-        spinner.controlSize = .small
-        spinner.isDisplayedWhenStopped = false
-
-        for field in [primaryText, detailText] {
+        for field in [primaryText, detailText, countText, countdownText, helpText] {
             field.backgroundColor = .clear
             field.isBordered = false
             field.drawsBackground = false
             field.lineBreakMode = .byTruncatingTail
         }
+        let trailingFont = DesignSystem.Typeface.bar(DesignSystem.Typeface.barTrailingSize)
+        detailText.font = trailingFont
+        detailText.textColor = DesignSystem.Ink.secondary
+        countText.font = trailingFont
+        countdownText.font = trailingFont
+        countdownText.textColor = DesignSystem.Ink.secondary
+        helpText.font = trailingFont
+        helpText.onClick = { [weak self] in self?.onHelp?() }
 
         caret.wantsLayer = true
-        caret.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.7).cgColor
 
-        continuousSegment.accessory = ring
-        helpSegment.onClick = { [weak self] in self?.onHelp?() }
-
-        for view in [iconView, spinner, primaryText, detailText, caret, countSegment, continuousSegment, helpSegment] {
+        for view in [glyphView, spinner, primaryText, detailText, caret, countText, ring, countdownText, keycap, helpText] {
             addSubview(view)
         }
+        caret.layer?.backgroundColor = accent.cgColor
+        ring.tint = accent
+        helpText.textColor = accent
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -74,64 +91,26 @@ final class SearchBarView: NSView {
     @discardableResult
     func apply(_ bar: HintScene.Bar) -> CGSize {
         let midY = Self.height / 2
-        var x = Self.leadingInset
 
-        applyIcon(bar.icon)
-        let iconFrame = CGRect(x: x, y: midY - Self.iconSize / 2, width: Self.iconSize, height: Self.iconSize)
-        iconView.frame = iconFrame
-        spinner.frame = iconFrame.insetBy(dx: 1, dy: 1)
-        x = iconFrame.maxX + Self.gap
+        applyGlyph(bar.icon)
+        let glyphFrame = CGRect(x: Self.inset, y: midY - Self.glyphSize / 2, width: Self.glyphSize, height: Self.glyphSize)
+        glyphView.frame = glyphFrame
+        spinner.frame = glyphFrame
+        let bodyEnd = applyBody(bar.body, startingAt: glyphFrame.maxX + Self.gap, midY: midY)
 
-        x = applyBody(bar.body, startingAt: x, midY: midY)
+        let trailing = trailingViews(for: bar.segments)
+        let trailingWidth = trailing.reduce(0) { $0 + $1.frame.width } + Self.trailingGap * CGFloat(max(trailing.count - 1, 0))
+        let contentEnd = trailing.isEmpty ? bodyEnd : bodyEnd + Self.trailingLead + trailingWidth
+        let width = max(ceil(contentEnd + Self.inset), Self.minimumWidth)
 
-        countSegment.isHidden = true
-        continuousSegment.isHidden = true
-        helpSegment.isHidden = true
-        var placed: [SegmentView] = []
-        for segment in bar.segments {
-            let view: SegmentView
-            switch segment {
-            case .count(let style):
-                view = countSegment
-                view.configure(
-                    text: style.labelText,
-                    font: .monospacedSystemFont(ofSize: 12, weight: .medium),
-                    color: style.labelColor,
-                    background: NSColor.labelColor.withAlphaComponent(0.08)
-                )
-            case .continuous(let countdown):
-                view = continuousSegment
-                ring.update(countdown)
-                view.configure(
-                    text: countdown.map { "\($0.secondsLeft) s" } ?? "",
-                    font: .monospacedDigitSystemFont(ofSize: 12, weight: .medium),
-                    color: .systemGreen,
-                    background: NSColor.systemGreen.withAlphaComponent(0.18)
-                )
-            case .help(let title):
-                view = helpSegment
-                view.configure(
-                    text: title,
-                    font: .systemFont(ofSize: 12, weight: .medium),
-                    color: .systemOrange,
-                    background: NSColor.systemOrange.withAlphaComponent(0.18)
-                )
-            }
-            view.isHidden = false
-            view.frame.origin = CGPoint(x: x, y: midY - view.frame.height / 2)
-            x = view.frame.maxX + Self.gap
-            placed.append(view)
+        // Trailing info hugs the end even when the minimum width adds slack,
+        // so the count sits where the eye expects it.
+        var x = width - Self.inset - trailingWidth
+        for view in trailing {
+            view.frame.origin = CGPoint(x: x, y: ((Self.height - view.frame.height) / 2).rounded())
+            x = view.frame.maxX + Self.trailingGap
         }
-        x -= Self.gap
-        x += bar.segments.isEmpty ? Self.textTrailingInset : Self.segmentTrailingInset
 
-        let width = max(ceil(x), Self.minimumWidth)
-        // Segments sit at the trailing end even when the minimum width adds
-        // slack, so their capsules stay concentric with the bar's.
-        let slack = width - ceil(x)
-        for view in placed {
-            view.frame.origin.x += slack
-        }
         if frame.width != width || glass == nil {
             setFrameSize(CGSize(width: width, height: Self.height))
             rebuildGlass()
@@ -139,66 +118,89 @@ final class SearchBarView: NSView {
         return frame.size
     }
 
-    private func applyIcon(_ icon: HintScene.Bar.Icon) {
-        let symbol: String?
+    private func applyGlyph(_ icon: HintScene.Bar.Icon) {
+        let glyph: DesignSystem.Glyph?
         switch icon {
-        case .keyboard: symbol = "keyboard"
-        case .search: symbol = "magnifyingglass"
-        case .nothingToClick: symbol = "circle.slash"
-        case .progress: symbol = nil
+        case .search: glyph = .search
+        case .nothingToClick: glyph = .nothing
+        case .progress: glyph = nil
         }
-        if let symbol {
-            spinner.stopAnimation(nil)
-            iconView.isHidden = false
-            iconView.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-                .withSymbolConfiguration(.init(pointSize: 15, weight: .regular))
+        if let glyph {
+            spinner.stop()
+            glyphView.isHidden = false
+            glyphView.image = glyph.image(size: Self.glyphSize)
         } else {
-            iconView.isHidden = true
-            spinner.startAnimation(nil)
+            glyphView.isHidden = true
+            spinner.start()
         }
     }
 
     private func applyBody(_ body: HintScene.Bar.Body, startingAt start: CGFloat, midY: CGFloat) -> CGFloat {
-        var x = start
         caret.isHidden = true
         detailText.isHidden = true
 
+        primaryText.font = DesignSystem.Typeface.bar()
         switch body {
-        case .query(let text):
-            primaryText.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-            primaryText.textColor = .labelColor
+        case .query(let text), .message(let text, _):
+            primaryText.textColor = DesignSystem.Ink.primary
             primaryText.stringValue = text
         case .placeholder(let text):
-            primaryText.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-            primaryText.textColor = NSColor.labelColor.withAlphaComponent(0.5)
-            primaryText.stringValue = text
-        case .message(let text, _):
-            primaryText.font = .systemFont(ofSize: 14)
-            primaryText.textColor = .labelColor
+            primaryText.textColor = DesignSystem.Ink.tertiary
             primaryText.stringValue = text
         }
         primaryText.sizeToFit()
-        primaryText.frame.origin = CGPoint(x: x, y: (midY - primaryText.frame.height / 2).rounded())
-        x = primaryText.frame.maxX
+        primaryText.frame.origin = CGPoint(x: start, y: (midY - primaryText.frame.height / 2).rounded())
+        var x = primaryText.frame.maxX
 
         if case .query = body {
+            let height = (DesignSystem.Typeface.barSize * 1.1).rounded()
             caret.isHidden = false
-            caret.frame = CGRect(x: x + 1, y: midY - 8, width: 1.5, height: 16)
+            caret.frame = CGRect(x: x + 1, y: (midY - height / 2).rounded(), width: 1.5, height: height)
             startCaretBlink()
             x = caret.frame.maxX
         }
 
         if case .message(_, let detail?) = body {
             detailText.isHidden = false
-            detailText.font = .systemFont(ofSize: 12)
-            detailText.textColor = NSColor.labelColor.withAlphaComponent(0.55)
             detailText.stringValue = detail
             detailText.sizeToFit()
-            detailText.frame.origin = CGPoint(x: x + 8, y: (midY - detailText.frame.height / 2).rounded())
+            detailText.frame.origin = CGPoint(x: x + Self.trailingGap, y: (midY - detailText.frame.height / 2).rounded())
             x = detailText.frame.maxX
         }
+        return x
+    }
 
-        return x + Self.gap
+    private func trailingViews(for segments: [HintScene.Bar.Segment]) -> [NSView] {
+        for view in [countText, ring, countdownText, keycap, helpText] as [NSView] {
+            view.isHidden = true
+        }
+        var views: [NSView] = []
+        for segment in segments {
+            switch segment {
+            case .count(let style):
+                countText.stringValue = style.labelText
+                countText.textColor = style.labelColor
+                countText.sizeToFit()
+                views.append(countText)
+            case .continuous(let countdown):
+                ring.update(countdown)
+                views.append(ring)
+                if let countdown {
+                    countdownText.stringValue = "\(countdown.secondsLeft)s"
+                    countdownText.sizeToFit()
+                    views.append(countdownText)
+                }
+            case .help(let title):
+                helpText.stringValue = title
+                helpText.sizeToFit()
+                views.append(helpText)
+            case .keycap(let key):
+                keycap.text = key
+                views.append(keycap)
+            }
+        }
+        for view in views { view.isHidden = false }
+        return views
     }
 
     private func startCaretBlink() {
@@ -236,64 +238,12 @@ final class SearchBarView: NSView {
     }
 }
 
-/// A capsule inside the bar: optional leading accessory plus a short label.
+/// Plain accent text that acts on the first click; the bar never becomes
+/// key, so a button's usual activation rules would swallow it.
 @MainActor
-private final class SegmentView: NSView {
-    static let height: CGFloat = 28
-    private static let padding: CGFloat = 10
-    private static let accessoryGap: CGFloat = 6
-
-    var accessory: NSView? {
-        didSet {
-            oldValue?.removeFromSuperview()
-            if let accessory { addSubview(accessory) }
-        }
-    }
+private final class ClickableText: NSTextField {
     var onClick: (() -> Void)?
 
-    private let label = NSTextField(labelWithString: "")
-    private var rim: CALayer?
-
-    init() {
-        super.init(frame: CGRect(x: 0, y: 0, width: Self.height, height: Self.height))
-        wantsLayer = true
-        layer?.cornerRadius = Self.height / 2
-        label.backgroundColor = .clear
-        label.isBordered = false
-        label.drawsBackground = false
-        addSubview(label)
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    func configure(text: String, font: NSFont, color: NSColor, background: NSColor) {
-        label.font = font
-        label.textColor = color
-        label.stringValue = text
-        label.isHidden = text.isEmpty
-        label.sizeToFit()
-        layer?.backgroundColor = background.cgColor
-        (accessory as? CountdownRingView)?.tint = color
-
-        var x = Self.padding
-        if let accessory {
-            accessory.frame.origin = CGPoint(x: x, y: (Self.height - accessory.frame.height) / 2)
-            x = accessory.frame.maxX + (text.isEmpty ? 0 : Self.accessoryGap)
-        }
-        if !text.isEmpty {
-            label.frame.origin = CGPoint(x: x, y: ((Self.height - label.frame.height) / 2).rounded())
-            x = label.frame.maxX
-        }
-        let width = ceil(x + Self.padding)
-        if frame.width != width || rim == nil {
-            setFrameSize(CGSize(width: width, height: Self.height))
-            rim?.removeFromSuperlayer()
-            GlassBackdrop.addSpecularRim(to: self, cornerRadius: Self.height / 2, top: 0.25, bottom: 0)
-            rim = layer?.sublayers?.last
-        }
-    }
-
-    // The bar never becomes key, so the first click has to act.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { onClick != nil }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -304,21 +254,119 @@ private final class SegmentView: NSView {
     override func mouseDown(with event: NSEvent) {
         onClick?()
     }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .pointingHand)
+    }
 }
 
-/// The ∞ glyph inside a ring that drains with continuous mode's
-/// auto-deactivation timer.
+/// A key legend drawn as a hairline keycap: outline only, so it reads as
+/// "a key" without becoming a second surface inside the glass.
+@MainActor
+final class KeycapView: NSView {
+    private let label = NSTextField(labelWithString: "")
+    private let outline = CAShapeLayer()
+
+    var text: String = "" {
+        didSet {
+            label.stringValue = text
+            label.sizeToFit()
+            let height = ceil(label.frame.height + 2)
+            setFrameSize(CGSize(width: ceil(label.frame.width + 10), height: height))
+            label.frame.origin = CGPoint(x: 5, y: ((height - label.frame.height) / 2).rounded())
+            needsLayout = true
+        }
+    }
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        label.font = DesignSystem.Typeface.keycap()
+        label.textColor = DesignSystem.Ink.secondary
+        label.backgroundColor = .clear
+        label.isBordered = false
+        label.drawsBackground = false
+        addSubview(label)
+        outline.fillColor = nil
+        outline.lineWidth = 1
+        layer?.addSublayer(outline)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layout() {
+        super.layout()
+        outline.frame = bounds
+        outline.path = CGPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerWidth: 4.5, cornerHeight: 4.5, transform: nil)
+        outline.strokeColor = DesignSystem.Ink.hairline.cgColor
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsLayout = true
+    }
+}
+
+/// A hairline arc that turns in place of the leading glyph while the bar
+/// waits on an app.
+@MainActor
+private final class HairlineSpinner: NSView {
+    private let arc = CAShapeLayer()
+
+    init(size: CGFloat) {
+        super.init(frame: CGRect(x: 0, y: 0, width: size, height: size))
+        wantsLayer = true
+        let scale = size / 16
+        let radius = 5.8 * scale
+        arc.frame = bounds
+        arc.path = CGPath(ellipseIn: bounds.insetBy(dx: bounds.width / 2 - radius, dy: bounds.height / 2 - radius), transform: nil)
+        arc.fillColor = nil
+        arc.lineWidth = DesignSystem.Glyph.stroke
+        arc.lineCap = .round
+        arc.strokeEnd = 0.6
+        layer?.addSublayer(arc)
+        isHidden = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layout() {
+        super.layout()
+        arc.strokeColor = DesignSystem.Ink.secondary.cgColor
+    }
+
+    func start() {
+        isHidden = false
+        needsLayout = true
+        guard arc.animation(forKey: "spin") == nil,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        // Rotate the arc's own layer about its centre; the view's backing
+        // layer is anchored at its origin.
+        arc.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        arc.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+        spin.fromValue = 0
+        spin.toValue = -2 * Double.pi
+        spin.duration = 0.9
+        spin.repeatCount = .infinity
+        arc.add(spin, forKey: "spin")
+    }
+
+    func stop() {
+        arc.removeAnimation(forKey: "spin")
+        isHidden = true
+    }
+}
+
+/// A ring in the accent that drains with continuous mode's
+/// auto-deactivation timer; an ∞ in its place when there is no timer.
 @MainActor
 private final class CountdownRingView: NSView {
-    private static let size: CGFloat = 16
-    private static let lineWidth: CGFloat = 1.6
+    private static let size: CGFloat = 14
+    private static let lineWidth: CGFloat = 1.5
 
-    var tint: NSColor = .systemGreen {
-        didSet {
-            track.strokeColor = tint.withAlphaComponent(0.25).cgColor
-            progress.strokeColor = tint.cgColor
-            glyph.textColor = tint
-        }
+    var tint: NSColor = .controlAccentColor {
+        didSet { applyColors() }
     }
 
     private let track = CAShapeLayer()
@@ -334,7 +382,7 @@ private final class CountdownRingView: NSView {
         // ring empties the way a clock hand sweeps.
         let center = CGPoint(x: Self.size / 2, y: Self.size / 2)
         let path = CGMutablePath()
-        path.addArc(center: center, radius: 6.5, startAngle: .pi / 2, endAngle: .pi / 2 - 2 * .pi, clockwise: true)
+        path.addArc(center: center, radius: Self.size / 2 - 1, startAngle: .pi / 2, endAngle: .pi / 2 - 2 * .pi, clockwise: true)
         for shape in [track, progress] {
             shape.frame = bounds
             shape.path = path
@@ -344,31 +392,44 @@ private final class CountdownRingView: NSView {
             layer?.addSublayer(shape)
         }
 
-        glyph.font = .systemFont(ofSize: 10, weight: .semibold)
+        glyph.font = DesignSystem.Typeface.bar(DesignSystem.Typeface.barTrailingSize)
         glyph.alignment = .center
         glyph.backgroundColor = .clear
         glyph.isBordered = false
         glyph.drawsBackground = false
         glyph.sizeToFit()
         glyph.frame = CGRect(
-            x: (Self.size - glyph.frame.width) / 2,
+            x: ((Self.size - glyph.frame.width) / 2).rounded(),
             y: ((Self.size - glyph.frame.height) / 2).rounded(),
             width: glyph.frame.width,
             height: glyph.frame.height
         )
         addSubview(glyph)
-        tint = .systemGreen
+        applyColors()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyColors()
+    }
+
+    private func applyColors() {
+        track.strokeColor = DesignSystem.Ink.hairline.cgColor
+        progress.strokeColor = tint.cgColor
+        glyph.textColor = tint
+    }
 
     func update(_ countdown: HintScene.Countdown?) {
         defer { shown = countdown }
         guard let countdown else {
             track.isHidden = true
             progress.isHidden = true
+            glyph.isHidden = false
             return
         }
+        glyph.isHidden = true
         track.isHidden = false
         progress.isHidden = false
         guard countdown != shown else { return }

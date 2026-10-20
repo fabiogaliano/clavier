@@ -7,16 +7,13 @@ import AppKit
 /// the renderers, so no view factory reads `UserDefaults` itself.
 struct OverlayStyle: Equatable {
     let fontSize: CGFloat
-    let backgroundColor: NSColor
-    let borderColor: NSColor
-    /// Base colour of the letters still to type; drawn dimmed, see
-    /// `remainderTextColor`.
-    let textColor: NSColor
-    /// Colour of the already-typed prefix of a hint token.
-    let highlightTextColor: NSColor
-    let backgroundOpacity: CGFloat
-    /// Hint labels: strength of the specular highlight along the top edge.
-    let borderOpacity: CGFloat
+    /// The one colour the overlay owns: tag tint, match boxes, the selected
+    /// scroll area, the bar's caret and countdown.
+    let accentColor: NSColor
+    /// Strength of the accent tint over the glass.
+    let tintOpacity: CGFloat
+    /// Strength of the specular highlight along the top edge.
+    let edgeOpacity: CGFloat
     let horizontalOffset: CGFloat
     let showTail: Bool
     /// Draw tokens in capitals; matching is case-insensitive either way.
@@ -24,15 +21,13 @@ struct OverlayStyle: Equatable {
     let paddingX: CGFloat
     let paddingY: CGFloat
 
+    /// Letters on the tint follow the accent's lightness, so a pale accent
+    /// can never leave white letters unreadable.
+    var textColor: NSColor { DesignSystem.Ink.onAccent(accentColor) }
+
     /// Letters not yet typed recede so the typed prefix carries the eye.
     var remainderTextColor: NSColor {
         textColor.withAlphaComponent(textColor.alphaComponent * 0.55)
-    }
-
-    /// 7 pt at the default 12 pt size, scaled with the font so larger
-    /// labels keep the same proportions instead of turning boxy.
-    var labelCornerRadius: CGFloat {
-        7 * fontSize / CGFloat(AppSettings.Defaults.hintSize)
     }
 
     /// Reads a raw stored value for a settings key; `nil` means "not stored".
@@ -42,15 +37,11 @@ struct OverlayStyle: Equatable {
         typealias K = AppSettings.Keys
         typealias D = AppSettings.Defaults
         let reader = Reader(value: value)
-        let useAccent = reader.bool(K.useSystemAccentColor, D.useSystemAccentColor)
         return OverlayStyle(
             fontSize: reader.positive(K.hintSize, D.hintSize),
-            backgroundColor: useAccent ? accentColor : reader.color(K.hintBackgroundHex, D.hintBackgroundHex),
-            borderColor: useAccent ? accentColor : reader.color(K.hintBorderHex, D.hintBorderHex),
-            textColor: reader.color(K.hintTextHex, D.hintTextHex),
-            highlightTextColor: reader.color(K.highlightTextHex, D.highlightTextHex),
-            backgroundOpacity: reader.opacity(K.hintBackgroundOpacity, D.hintBackgroundOpacity),
-            borderOpacity: reader.opacity(K.hintBorderOpacity, D.hintBorderOpacity),
+            accentColor: reader.accent(systemAccent: accentColor),
+            tintOpacity: reader.opacity(K.hintBackgroundOpacity, D.hintBackgroundOpacity),
+            edgeOpacity: reader.opacity(K.hintBorderOpacity, D.hintBorderOpacity),
             horizontalOffset: reader.double(K.hintHorizontalOffset, D.hintHorizontalOffset),
             showTail: reader.bool(K.showHintTail, D.showHintTail),
             uppercase: reader.bool(K.hintUppercase, D.hintUppercase),
@@ -59,27 +50,22 @@ struct OverlayStyle: Equatable {
         )
     }
 
+    /// Scroll numbers are siblings of hint tags: same accent, tint and edge,
+    /// their own size, and fixed geometry (no typed prefix, tail or offset).
     static func parseScroll(_ value: @escaping Lookup, accentColor: NSColor = .controlAccentColor) -> OverlayStyle {
         typealias K = AppSettings.Keys
         typealias D = AppSettings.Defaults
         let reader = Reader(value: value)
-        let useAccent = reader.bool(K.useSystemAccentColor, D.useSystemAccentColor)
-        let textColor = reader.color(K.scrollTextHex, D.scrollTextHex)
-        // Scroll labels have no typed prefix, tail, offset or user padding;
-        // the fixed values are what the area labels have always used.
         return OverlayStyle(
             fontSize: reader.positive(K.scrollHintSize, D.scrollHintSize),
-            backgroundColor: useAccent ? accentColor : reader.color(K.scrollBackgroundHex, D.scrollBackgroundHex),
-            borderColor: useAccent ? accentColor : reader.color(K.scrollBorderHex, D.scrollBorderHex),
-            textColor: textColor,
-            highlightTextColor: textColor,
-            backgroundOpacity: reader.opacity(K.scrollBackgroundOpacity, D.scrollBackgroundOpacity),
-            borderOpacity: reader.opacity(K.scrollBorderOpacity, D.scrollBorderOpacity),
+            accentColor: reader.accent(systemAccent: accentColor),
+            tintOpacity: reader.opacity(K.hintBackgroundOpacity, D.hintBackgroundOpacity),
+            edgeOpacity: reader.opacity(K.hintBorderOpacity, D.hintBorderOpacity),
             horizontalOffset: 0,
             showTail: false,
             uppercase: false,
-            paddingX: 10,
-            paddingY: 6
+            paddingX: 6,
+            paddingY: 3
         )
     }
 
@@ -110,6 +96,14 @@ struct OverlayStyle: Equatable {
 
         func bool(_ key: String, _ fallback: Bool) -> Bool {
             (value(key) as? NSNumber)?.boolValue ?? fallback
+        }
+
+        func accent(systemAccent: NSColor) -> NSColor {
+            typealias K = AppSettings.Keys
+            typealias D = AppSettings.Defaults
+            return bool(K.useSystemAccentColor, D.useSystemAccentColor)
+                ? systemAccent
+                : color(K.hintBackgroundHex, D.hintBackgroundHex)
         }
 
         func color(_ key: String, _ fallbackHex: String) -> NSColor {

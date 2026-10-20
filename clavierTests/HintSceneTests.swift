@@ -176,11 +176,11 @@ final class HintSceneTests: XCTestCase {
 
     // MARK: - Bar
 
-    func test_bar_waiting_showsProgressAndCancelHint() {
+    func test_bar_waiting_showsProgressAndEscKeycap() {
         let bar = HintScene.derive(from: .inactive, chrome: .init(status: .waiting(appName: "Chrome"))).bar
         XCTAssertEqual(bar.icon, .progress)
-        XCTAssertEqual(bar.body, .message("Waiting for Chrome", detail: "Esc to cancel"))
-        XCTAssertEqual(bar.segments, [])
+        XCTAssertEqual(bar.body, .message("Waiting for Chrome", detail: nil))
+        XCTAssertEqual(bar.segments, [.keycap("esc")])
     }
 
     func test_bar_nothingToClick_offersHelpOnlyWhenAsked() {
@@ -204,7 +204,7 @@ final class HintSceneTests: XCTestCase {
             from: .active(hintedElements: elements, filter: "a", mode: .oneShot),
             chrome: .init(searchText: "a", status: .waiting(appName: "Arc"))
         ).bar
-        XCTAssertEqual(bar.body, .message("Waiting for Arc", detail: "Esc to cancel"))
+        XCTAssertEqual(bar.body, .message("Waiting for Arc", detail: nil))
     }
 
     func test_bar_search_showsQueryAndCount() {
@@ -223,8 +223,8 @@ final class HintSceneTests: XCTestCase {
             from: .active(hintedElements: elements, filter: "", mode: .continuous),
             chrome: .init(countdown: countdown)
         ).bar
-        XCTAssertEqual(bar.icon, .keyboard)
-        XCTAssertEqual(bar.body, .placeholder("type to search"))
+        XCTAssertEqual(bar.icon, .search)
+        XCTAssertEqual(bar.body, .placeholder("Type to search"))
         XCTAssertEqual(bar.segments, [.continuous(countdown)])
     }
 

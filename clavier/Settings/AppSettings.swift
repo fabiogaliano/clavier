@@ -21,9 +21,6 @@ enum AppSettings {
 
         // Appearance
         static let hintBackgroundHex = "hintBackgroundHex"
-        static let hintBorderHex = "hintBorderHex"
-        static let hintTextHex = "hintTextHex"
-        static let highlightTextHex = "highlightTextHex"
         static let hintBackgroundOpacity = "hintBackgroundOpacity"
         static let hintBorderOpacity = "hintBorderOpacity"
         static let hintHorizontalOffset = "hintHorizontalOffset"
@@ -45,12 +42,7 @@ enum AppSettings {
         static let autoScrollDeactivation = "autoScrollDeactivation"
         static let scrollDeactivationDelay = "scrollDeactivationDelay"
 
-        // Scroll Appearance
-        static let scrollBackgroundHex = "scrollBackgroundHex"
-        static let scrollBorderHex = "scrollBorderHex"
-        static let scrollTextHex = "scrollTextHex"
-        static let scrollBackgroundOpacity = "scrollBackgroundOpacity"
-        static let scrollBorderOpacity = "scrollBorderOpacity"
+        // Scroll numbers
         static let scrollHintSize = "scrollHintSize"
 
         // Chromium / Electron app support
@@ -76,9 +68,6 @@ enum AppSettings {
         static let hideHintsPrefix = ">"
         static let hintSystemChrome = true
         static let hintBackgroundHex = "#3B82F6"
-        static let hintBorderHex = "#3B82F6"
-        static let hintTextHex = "#FFFFFF"
-        static let highlightTextHex = "#FFFFFF"
         static let hintBackgroundOpacity = 0.72
         static let hintBorderOpacity = 0.4
         static let hintHorizontalOffset = 0.0
@@ -97,11 +86,6 @@ enum AppSettings {
         static let dashSpeed = 9.0
         static let autoScrollDeactivation = true
         static let scrollDeactivationDelay = 5.0
-        static let scrollBackgroundHex = "#8E8E93"
-        static let scrollBorderHex = "#8E8E93"
-        static let scrollTextHex = "#FFFFFF"
-        static let scrollBackgroundOpacity = 0.35
-        static let scrollBorderOpacity = 0.6
         static let scrollHintSize = 14.0
 
         static let chromiumAccessibilityWakeEnabled = true
@@ -131,9 +115,6 @@ enum AppSettings {
             Keys.hideHintsPrefix: Defaults.hideHintsPrefix,
             Keys.hintSystemChrome: Defaults.hintSystemChrome,
             Keys.hintBackgroundHex: Defaults.hintBackgroundHex,
-            Keys.hintBorderHex: Defaults.hintBorderHex,
-            Keys.hintTextHex: Defaults.hintTextHex,
-            Keys.highlightTextHex: Defaults.highlightTextHex,
             Keys.hintBackgroundOpacity: Defaults.hintBackgroundOpacity,
             Keys.hintBorderOpacity: Defaults.hintBorderOpacity,
             Keys.hintHorizontalOffset: Defaults.hintHorizontalOffset,
@@ -152,11 +133,6 @@ enum AppSettings {
             Keys.dashSpeed: Defaults.dashSpeed,
             Keys.autoScrollDeactivation: Defaults.autoScrollDeactivation,
             Keys.scrollDeactivationDelay: Defaults.scrollDeactivationDelay,
-            Keys.scrollBackgroundHex: Defaults.scrollBackgroundHex,
-            Keys.scrollBorderHex: Defaults.scrollBorderHex,
-            Keys.scrollTextHex: Defaults.scrollTextHex,
-            Keys.scrollBackgroundOpacity: Defaults.scrollBackgroundOpacity,
-            Keys.scrollBorderOpacity: Defaults.scrollBorderOpacity,
             Keys.scrollHintSize: Defaults.scrollHintSize,
             Keys.chromiumAccessibilityWakeEnabled: Defaults.chromiumAccessibilityWakeEnabled,
             Keys.spotifyAccessibilityHelpEnabled: Defaults.spotifyAccessibilityHelpEnabled,

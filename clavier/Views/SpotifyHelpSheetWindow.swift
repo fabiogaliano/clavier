@@ -74,7 +74,7 @@ private struct SpotifyHelpSheetView: View {
 
     private var header: some View {
         Text("Spotify needs a relaunch to work with clavier.")
-            .font(.title2.weight(.semibold))
+            .font(.title3.weight(.semibold))
     }
 
     private var quickFixSection: some View {
@@ -89,9 +89,12 @@ private struct SpotifyHelpSheetView: View {
     @ViewBuilder
     private var quickFixActionRow: some View {
         if relaunchSucceeded {
-            Label("Spotify relaunched. Hints should now work.", systemImage: "checkmark.circle.fill")
-                .foregroundStyle(.green)
-                .font(.callout)
+            Label {
+                Text("Spotify relaunched. Hints should now work.")
+            } icon: {
+                Image(glyph: .check).foregroundStyle(.tint)
+            }
+            .font(.callout)
         } else if isRelaunching {
             HStack(spacing: 8) {
                 ProgressView()
@@ -105,7 +108,7 @@ private struct SpotifyHelpSheetView: View {
                 Button {
                     relaunchSpotify()
                 } label: {
-                    Label("Relaunch Spotify with hints enabled", systemImage: "arrow.clockwise")
+                    Text("Relaunch Spotify with hints enabled")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -116,9 +119,9 @@ private struct SpotifyHelpSheetView: View {
                     .foregroundStyle(.secondary)
 
                 if let error = relaunchError {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                    Text(error)
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color(nsColor: DesignSystem.Ink.alert))
                         .padding(.top, 4)
                         .fixedSize(horizontal: false, vertical: true)
                 }
