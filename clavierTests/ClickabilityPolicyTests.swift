@@ -48,6 +48,11 @@ final class ClickabilityPolicyTests: XCTestCase {
         XCTAssertTrue(policy.interactiveByRole(role: "AXLink", enabled: true))
     }
 
+    func test_textFieldAndTextArea_areInteractive() {
+        XCTAssertTrue(policy.interactiveByRole(role: kAXTextFieldRole as String, enabled: true))
+        XCTAssertTrue(policy.interactiveByRole(role: kAXTextAreaRole as String, enabled: true))
+    }
+
     func test_checkboxRadioPopup_areInteractive() {
         XCTAssertTrue(policy.interactiveByRole(role: kAXCheckBoxRole as String, enabled: true))
         XCTAssertTrue(policy.interactiveByRole(role: kAXRadioButtonRole as String, enabled: true))

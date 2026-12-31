@@ -43,6 +43,9 @@ struct ClickabilityPolicy {
             kAXButtonRole as String,
             "AXLink",
             kAXTextFieldRole as String,
+            // Multi-line inputs: web <textarea> (Google's search box) and
+            // contenteditable chat/comment boxes report this role.
+            kAXTextAreaRole as String,
             kAXCheckBoxRole as String,
             kAXRadioButtonRole as String,
             kAXPopUpButtonRole as String,
